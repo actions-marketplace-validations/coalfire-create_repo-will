@@ -1,0 +1,30 @@
+name: repo-will
+description: "A will for your repository: if every maintainer goes quiet, the people you chose get access."
+author: Jeonghan Lee
+branding:
+  icon: feather
+  color: purple
+inputs:
+  execute:
+    description: Actually open issues and invite heirs. Leave "false" to only print the plan.
+    required: false
+    default: "false"
+  token:
+    description: A token with admin rights on the repository (needed to invite heirs). Falls back to GITHUB_TOKEN, which can only open issues.
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      env:
+        WILL_TOKEN: ${{ inputs.token }}
+        WILL_EXECUTE: ${{ inputs.execute }}
+        PYTHONPATH: ${{ github.action_path }}
+      run: |
+        python -m repo_will validate WILL.md
+        if [ "$WILL_EXECUTE" = "true" ]; then python -m repo_will run "$GITHUB_REPOSITORY" --execute
+        else python -m repo_will run "$GITHUB_REPOSITORY"; fi
